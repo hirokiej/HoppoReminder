@@ -26,7 +26,7 @@ aliases:
   dbc: app exec --interactive --reuse "bin/rails dbconsole"
 
 volumes:
-  - "hopporeminder_storage:/rails/storage"
+  - "hopporeminder_data:/data"
 
 asset_path: /rails/public/assets
 
