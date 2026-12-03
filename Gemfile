@@ -66,3 +66,5 @@ gem 'tailwindcss-rails', '~> 4.3'
 gem 'dockerfile-rails', '>= 1.7', group: :development
 
 gem 'litestream', '~> 0.14.0'
+
+gem 'kamal', '~> 2.12.0', group: :development, require: false

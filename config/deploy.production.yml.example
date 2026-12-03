@@ -1,0 +1,15 @@
+image: your-dockerhub-user/hopporeminder
+
+servers:
+  web:
+    hosts:
+      - 192.0.2.1
+
+proxy:
+  host: hopporeminder.example.com
+
+registry:
+  username: your-dockerhub-user
+
+ssh:
+  user: deploy
