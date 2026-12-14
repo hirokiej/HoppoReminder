@@ -42,6 +42,42 @@ class SchedulesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to schedules_path
   end
 
+  test 'should not change schedule when google calendar rejects update' do
+    original_start_at = @schedule.start_at
+    Schedule.any_instance.stubs(:update_google_event).raises(Google::Apis::ClientError.new('badRequest: Bad Request', status_code: 400))
+    Schedule.any_instance.expects(:notification_message).never
+
+    patch schedule_path(@schedule), params: { schedule: { start_at: original_start_at + 3.days } }
+
+    assert_redirected_to schedules_path
+    assert_equal 'この予定はアプリから変更できませんでした。Googleカレンダーで直接変更し、生徒さんには別途ご連絡ください（LINEは送信されていません）', flash[:alert]
+    assert_equal original_start_at, @schedule.reload.start_at
+  end
+
+  test 'should ask to retry when google calendar is unavailable' do
+    original_start_at = @schedule.start_at
+    Schedule.any_instance.stubs(:update_google_event).raises(Google::Apis::ServerError.new('backendError', status_code: 503))
+    Schedule.any_instance.expects(:notification_message).never
+
+    patch schedule_path(@schedule), params: { schedule: { start_at: original_start_at + 3.days } }
+
+    assert_redirected_to schedules_path
+    assert_equal 'Googleカレンダーに接続できませんでした。少し時間をおいて、もう一度お試しください（LINEは送信されていません）', flash[:alert]
+    assert_equal original_start_at, @schedule.reload.start_at
+  end
+
+  test 'should ask to log in again when google authorization fails' do
+    original_start_at = @schedule.start_at
+    Schedule.any_instance.stubs(:update_google_event).raises(Signet::AuthorizationError.new('invalid_grant'))
+    Schedule.any_instance.expects(:notification_message).never
+
+    patch schedule_path(@schedule), params: { schedule: { start_at: original_start_at + 3.days } }
+
+    assert_redirected_to root_path
+    assert_equal 'Googleとの連携が切れました。ログインし直してから、もう一度変更してください（LINEは送信されていません）', flash[:alert]
+    assert_equal original_start_at, @schedule.reload.start_at
+  end
+
   test 'should get index' do
     get schedules_path
 
